@@ -28,15 +28,50 @@ class MatchingEngine:
     def add_order(self, order: Order):
         self.orders[order.order_id] = order
         
-        # Por enquanto, apenas adicionamos ao livro se for LIMIT
-        # Trataremos o cruzamento de ordens (Trades) no próximo commit
-        if order.type == OrderType.LIMIT:
+        # Tenta executar a ordem (cruzar) e gerar trades
+        self._match_order(order)
+        
+        # Se sobrou quantidade e não for MARKET, vai para o livro
+        if order.qty > 0 and order.type == OrderType.LIMIT:
             if order.side == Side.BUY:
                 self.bids[order.price].append(order)
             else:
                 self.asks[order.price].append(order)
-            
             print(f"Order created: {order.side.value} {order.qty} @ {order.price} {order.order_id}")
+
+    def _match_order(self, aggressive_order: Order):
+        if aggressive_order.side == Side.BUY:
+            book_side = self.asks
+            get_best_price = self.get_best_ask
+            can_match = lambda best_p: aggressive_order.type == OrderType.MARKET or aggressive_order.price >= best_p
+        else:
+            book_side = self.bids
+            get_best_price = self.get_best_bid
+            can_match = lambda best_p: aggressive_order.type == OrderType.MARKET or aggressive_order.price <= best_p
+
+        while aggressive_order.qty > 0:
+            best_price = get_best_price()
+            if best_price is None or not can_match(best_price):
+                break # Faltou liquidez ou limite não atingiu
+
+            queue = book_side[best_price]
+            while queue and aggressive_order.qty > 0:
+                passive_order = queue[0] # FIFO: Pega o primeiro da fila
+                
+                trade_qty = min(aggressive_order.qty, passive_order.qty)
+                
+                # Executa o trade
+                print(f"Trade, price: {best_price}, qty: {trade_qty}")
+                
+                # Atualiza quantidades
+                aggressive_order.qty -= trade_qty
+                passive_order.qty -= trade_qty
+                
+                # Se a ordem passiva foi toda preenchida, tira da fila e do registro
+                if passive_order.qty == 0:
+                    queue.popleft()
+                    if passive_order.order_id in self.orders:
+                        del self.orders[passive_order.order_id]
 
     def print_book(self):
         """Imprime o livro de ofertas (Requisito 1)"""
