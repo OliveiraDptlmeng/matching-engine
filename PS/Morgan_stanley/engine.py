@@ -1,4 +1,3 @@
-# engine.py
 import pandas as pd
 from collections import defaultdict, deque
 from models import Order, Side, OrderType
@@ -6,6 +5,8 @@ from models import Order, Side, OrderType
 class MatchingEngine:
     def __init__(self):
         # Livro de ofertas: dicionários mapeando price -> deque de Orders
+        # Usando defaultdict pra tirar do começo da fila  é O(1). 
+        # Se fosse uma lista normal do Python seria O(N) e mataria a performance
         self.bids = defaultdict(deque) # Compra
         self.asks = defaultdict(deque) # Venda
         

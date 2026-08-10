@@ -1,4 +1,3 @@
-# main.py
 import sys
 from models import Order, Side, OrderType
 from engine import MatchingEngine
@@ -54,7 +53,8 @@ def main():
                 
             else:
                 print("Comando não reconhecido.")
-                
+                # try-except basico só pra CLI não crashar na cara do usuário se ele digitar um comando pela metade
+        
         except IndexError:
             print("Erro de sintaxe no comando. Verifique os argumentos.")
         except Exception as e:
